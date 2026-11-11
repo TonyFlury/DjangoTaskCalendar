@@ -243,6 +243,9 @@ template transfer, migration, and backward compatibility.
   V1 implementation record: [DV1-056, task-relative due dates](Diary/TODO_V1.md#implemented-components).
 
 - [ ] **DFUT-015: Track forward impacts on tasks with related due dates.**
+  Explicit manager rescheduling of ready template tasks now previews and confirms
+  recalculation of open date-source chains; automatic lateness-impact reporting
+  remains future work.
   Future work following DFUT-014: identify direct and transitive tasks whose dates
   were calculated from a source task, so managers can review the forward impacts
   of a changed source due date or late completion.

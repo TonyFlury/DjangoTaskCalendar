@@ -9,6 +9,7 @@ from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 
 from Diary.tests.test_personal_view import PersonalDiaryFixtures
 
@@ -115,7 +116,18 @@ class DiaryPresentationBrowserTests(PersonalDiaryFixtures, StaticLiveServerTestC
         self.assertTrue(driver.find_element(By.CSS_SELECTOR, '.diary-manager-graph-help-dialog').is_displayed())
         driver.find_element(By.CSS_SELECTOR, '.diary-manager-graph-help-dialog [data-graph-close]').click()
         # The scoped SVG action delegates to the host's existing POST task selection.
-        driver.find_element(By.CSS_SELECTOR, '.diary-graph-node[data-entry-key="' + str(self.ready) + '"]').click()
+        for _ in range(3):
+            driver.find_element(By.CSS_SELECTOR, '[data-graph-action="in"]').click()
+        saved_zoom = driver.find_element(By.CSS_SELECTOR, '.diary-graph-zoom').get_attribute('value')
+        saved_pan = driver.execute_script('''
+            const panel=document.querySelector('.diary-graph-viewport');
+            panel.scrollTo(100, 80);
+            return [panel.scrollLeft, panel.scrollTop];
+        ''')
+        driver.execute_script('''
+            document.querySelector('.diary-graph-node[data-entry-key="' + arguments[0] + '"]')
+                .dispatchEvent(new MouseEvent('click', {bubbles:true}));
+        ''', str(self.ready))
         self.wait.until(lambda browser: browser.find_elements(By.CSS_SELECTOR, '.diary-detail-heading'))
         self.assertIn('/fixed/task/?calendar_return=', driver.current_url)
         driver.find_element(By.CSS_SELECTOR, '.diary-note-form textarea').send_keys('Graph host navigation note')
@@ -125,6 +137,13 @@ class DiaryPresentationBrowserTests(PersonalDiaryFixtures, StaticLiveServerTestC
         self.wait.until(lambda browser: browser.find_elements(By.CSS_SELECTOR, '.diary-manager-graph .diary-graph-node'))
         self.assertIn('view=graph', driver.current_url)
         self.assertIn('include_completed=1', driver.current_url)
+        self.assertEqual(driver.find_element(By.CSS_SELECTOR, '.diary-graph-zoom').get_attribute('value'), saved_zoom)
+        self.assertEqual(driver.execute_script('const p=document.querySelector(".diary-graph-viewport"); return [p.scrollLeft,p.scrollTop];'), saved_pan)
+        driver.refresh()
+        self.wait.until(lambda browser: browser.find_elements(By.CSS_SELECTOR, '.diary-manager-graph .diary-graph-node'))
+        self.assertEqual(driver.find_element(By.CSS_SELECTOR, '.diary-graph-zoom').get_attribute('value'), saved_zoom)
+        driver.find_element(By.CSS_SELECTOR, '[data-graph-action="fit"]').click()
+        self.assertEqual(driver.execute_script('const p=document.querySelector(".diary-graph-viewport"); return [p.scrollLeft,p.scrollTop];'), [0, 0])
 
     def test_without_javascript_manager_graph_keeps_existing_task_list_and_filters(self):
         self.client.force_login(self.manager)
@@ -142,3 +161,63 @@ class DiaryPresentationBrowserTests(PersonalDiaryFixtures, StaticLiveServerTestC
         driver.find_element(By.CSS_SELECTOR, '.diary-calendar-return').click()
         self.wait.until(lambda browser: browser.find_elements(By.CSS_SELECTOR, '.diary-manager-graph'))
         self.assertEqual(driver.find_elements(By.CSS_SELECTOR, '.diary-manager-graph-task-list button[value="' + str(self.ready) + '"]'), [])
+
+    def test_manager_graph_filter_icon_and_include_completed_preserve_zoom(self):
+        self.client.force_login(self.manager)
+        driver = self.driver
+        driver.add_cookie({'name': settings.SESSION_COOKIE_NAME,
+                           'value': self.client.cookies[settings.SESSION_COOKIE_NAME].value, 'path': '/'})
+        driver.get(self.live_server_url + '/fixed/manager/?view=graph')
+        self.wait.until(lambda browser: browser.find_elements(By.CSS_SELECTOR, '.diary-manager-graph .diary-graph-node'))
+        icon = driver.execute_script('''
+            const icon=document.querySelector('.diary-toolbar-filter .diary-toolbar-icon');
+            const style=getComputedStyle(icon);
+            return {image:style.backgroundImage, width:icon.getBoundingClientRect().width};
+        ''')
+        self.assertIn('data:image/svg+xml', icon['image'])
+        self.assertGreater(icon['width'], 0)
+        self.assertEqual(driver.find_elements(By.CSS_SELECTOR, '.diary-graph-node.diary-graph-task-completed'), [])
+        for _ in range(3):
+            driver.find_element(By.CSS_SELECTOR, '[data-graph-action="in"]').click()
+        saved_zoom = driver.find_element(By.CSS_SELECTOR, '.diary-graph-zoom').get_attribute('value')
+        for include in (True, False):
+            driver.find_element(By.CSS_SELECTOR, '.diary-manager-graph-filters').click()
+            self.assertEqual(driver.find_element(By.CSS_SELECTOR, '.diary-graph-zoom').get_attribute('value'), saved_zoom)
+            checkbox = driver.find_element(By.NAME, 'include_completed')
+            if checkbox.is_selected() != include:
+                checkbox.click()
+            previous_graph = driver.find_element(By.CSS_SELECTOR, '.diary-graph-canvas')
+            driver.find_element(By.CSS_SELECTOR, '.diary-manager-graph-filter-dialog button[type="submit"]').click()
+            self.wait.until(EC.staleness_of(previous_graph))
+            self.wait.until(lambda browser: browser.find_elements(By.CSS_SELECTOR, '.diary-manager-graph .diary-graph-node'))
+            self.assertEqual(driver.find_element(By.CSS_SELECTOR, '.diary-graph-zoom').get_attribute('value'), saved_zoom)
+            self.assertEqual(bool(driver.find_elements(By.CSS_SELECTOR, '.diary-graph-node.diary-graph-task-completed')), include)
+
+    def test_manager_reschedule_popup_cancel_then_confirm(self):
+        from Diary.api import EntrySpec
+        from Diary.choices import DateKind
+        from datetime import date
+        child = self.first.add_entry(spec=EntrySpec('Date dependent', DateKind.TASK,
+            source_task_key=self.role_spec.entry_key, day_offset=3))
+        self.client.force_login(self.manager)
+        driver = self.driver
+        driver.add_cookie({'name': settings.SESSION_COOKIE_NAME,
+                           'value': self.client.cookies[settings.SESSION_COOKIE_NAME].value, 'path': '/'})
+        driver.get(self.live_server_url + '/fixed/manager/?view=graph')
+        self.wait.until(lambda browser: browser.find_elements(By.CSS_SELECTOR, '.diary-graph-node'))
+        driver.find_element(By.CSS_SELECTOR, '.diary-graph-node[data-entry-key="' + str(self.role_spec.entry_key) + '"]').click()
+        self.wait.until(lambda browser: browser.find_elements(By.CSS_SELECTOR, '.diary-detail-date-form'))
+        for confirm in (False, True):
+            driver.execute_script('document.querySelector(".diary-detail-date-form input[type=date]").value="2027-07-01";')
+            driver.find_element(By.CSS_SELECTOR, '.diary-detail-save-date').click()
+            self.wait.until(lambda browser: browser.find_element(By.CSS_SELECTOR, '.diary-date-recalculation-dialog').is_displayed())
+            self.assertIn('Date dependent', driver.find_element(By.CSS_SELECTOR, '.diary-date-recalculation-dialog').text)
+            self.assertEqual(self.first.task(entry_key=child)['date'], date(2027, 6, 23))
+            previous = driver.find_element(By.CSS_SELECTOR, '.diary-date-recalculation-dialog')
+            driver.find_element(By.CSS_SELECTOR, '.diary-confirm-date-recalculation' if confirm else '.diary-cancel-date-recalculation').click()
+            self.wait.until(EC.staleness_of(previous))
+            self.wait.until(lambda browser: browser.find_elements(By.CSS_SELECTOR, '.diary-detail-heading'))
+        self.assertEqual(self.first.task(entry_key=child)['date'], date(2027, 7, 4))
+        driver.find_element(By.CSS_SELECTOR, '.diary-calendar-return').click()
+        self.wait.until(lambda browser: browser.find_elements(By.CSS_SELECTOR, '.diary-manager-graph .diary-graph-node'))
+        self.assertIn('view=graph', driver.current_url)

@@ -1,4 +1,4 @@
-"""DFUT-014: Task-relative dates are validated and snapshotted, never rescheduled."""
+"""DFUT-014: Task-relative dates are validated and snapshotted; lateness never reschedules them."""
 import json
 from dataclasses import replace
 from datetime import date, datetime, timezone as datetime_timezone
@@ -118,21 +118,22 @@ class TaskRelativeDateTests(TaskCreationFixtures, TestCase):
         stored = CalendarEntry.objects.get(calendar_id=diary.key, entry_key=self.review.entry_key)
         self.assertEqual((stored.source_task_key, stored.task_due_date), (self.root.entry_key, date(2027, 6, 23)))
 
-    def test_source_lateness_completion_manual_changes_and_retries_do_not_move_dates(self):
+    def test_only_explicit_rescheduling_moves_dates_not_lateness_completion_or_retries(self):
         self.relative_template()
         diary = self.create_relative()
         expected = self.dates(diary)
         diary.update_due_date(entry_key=self.root.entry_key, due_date=date(2027, 7, 1), expected_revision=0)
+        expected = self.dates(diary)
         with patch('django.utils.timezone.now', return_value=datetime(2027, 7, 10, tzinfo=datetime_timezone.utc)):
             diary.complete(entry_key=self.root.entry_key, expected_revision=1)
         self.assertEqual(self.dates(diary)[self.review.entry_key], expected[self.review.entry_key])
         self.assertEqual(self.create_relative().key, diary.key)
         self.assertEqual(self.dates(diary)[self.submit.entry_key], expected[self.submit.entry_key])
-        # An explicit edit affects only that task; downstream dates still keep their snapshots.
-        diary.update_due_date(entry_key=self.review.entry_key, due_date=date(2027, 8, 1), expected_revision=0)
-        self.assertEqual(self.dates(diary)[self.submit.entry_key], date(2027, 6, 25))
-        diary.complete(entry_key=self.submit.entry_key, expected_revision=0)
-        self.assertEqual(diary.task(entry_key=self.submit.entry_key)['completed_due_date'], date(2027, 6, 25))
+        # Explicit manager rescheduling of a ready template task recalculates open descendants.
+        diary.update_due_date(entry_key=self.review.entry_key, due_date=date(2027, 8, 1), expected_revision=1)
+        self.assertEqual(self.dates(diary)[self.submit.entry_key], date(2027, 8, 3))
+        diary.complete(entry_key=self.submit.entry_key, expected_revision=2)
+        self.assertEqual(diary.task(entry_key=self.submit.entry_key)['completed_due_date'], date(2027, 8, 3))
 
     def test_annual_source_uses_original_diary_creation_date_on_later_application(self):
         self.relative_template(root=EntrySpec('Annual root', DateKind.ANNUAL, month=2, day=29))

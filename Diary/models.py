@@ -353,6 +353,7 @@ class CalendarEntry(EntryFields):
     completed_due_date = models.DateField(null=True, blank=True)
     annual_due_date = models.DateField(null=True, blank=True, editable=False)
     task_due_date = models.DateField(null=True, blank=True, editable=False)
+    recalculated_due_date = models.DateField(null=True, blank=True, editable=False)
 
     # DV1-032: A diary-specific date override keeps the source rule unchanged.
     due_date_override = models.DateField(null=True, blank=True)
@@ -446,6 +447,9 @@ class CalendarEntry(EntryFields):
         # An explicit override takes priority without changing the stored source date rule.
         if self.due_date_override is not None:
             return self.due_date_override
+
+        if self.recalculated_due_date is not None:
+            return self.recalculated_due_date
 
         # List reads supply one date context, while individual operations obtain the current diary dates.
         dates = self.calendar.date_context() if source_dates is None else source_dates

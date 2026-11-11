@@ -100,6 +100,16 @@
     toolbar.querySelectorAll('[data-graph-action], .diary-graph-zoom, .diary-graph-colour-control').forEach(el => { el.hidden = false; });
     const navigation = window.DiaryGraph.createViewport(viewport, svg, toolbar);
     navigation.update(layout.width, layout.height, nodes.length > 0);
+    // Tab-local presentation only: no task payloads, names or permissions are stored.
+    const viewportKey = JSON.stringify(['diary.graph.viewport.v1', location.pathname, root.dataset.viewportKey]);
+    try { navigation.restore(JSON.parse(sessionStorage.getItem(viewportKey))); } catch (_) { /* Storage may be disabled. */ }
+    const saveViewport = () => {
+        try { sessionStorage.setItem(viewportKey, JSON.stringify(navigation.snapshot())); } catch (_) { /* Keep navigation usable. */ }
+    };
+    toolbar.addEventListener('click', saveViewport);
+    viewport.addEventListener('keydown', saveViewport);
+    viewport.addEventListener('scroll', saveViewport, {passive: true});
+    window.addEventListener('pagehide', saveViewport);
     root.querySelector('.diary-manager-graph-task-list').open = false;
     root.querySelector('.diary-graph-colours').addEventListener('change', event => root.classList.toggle('diary-graph-neutral', !event.target.checked));
     for (const name of ['filter', 'help']) {
@@ -108,6 +118,7 @@
         const button = root.querySelector(`.diary-manager-graph-${name === 'filter' ? 'filters' : 'help'}`);
         if (!dialog.showModal) continue;
         dialog.append(content);
+        content.querySelector('form')?.addEventListener('submit', saveViewport);
         button.hidden = false;
         button.addEventListener('click', () => dialog.showModal());
         content.querySelectorAll('[data-graph-close]').forEach(close => {

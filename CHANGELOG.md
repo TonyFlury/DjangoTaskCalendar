@@ -1,5 +1,28 @@
 # Version timeline
 
+## 0.1.12.3 — 11 November 2026
+
+- Use the same CSS-configurable funnel icon for filter popups across graph and
+  calendar List, Day, Week and Month presentations.
+
+- Preview and confirm dependent-date recalculation when a manager explicitly
+  reschedules a ready template task. Update open date-source chains atomically;
+  preserve completed tasks, manual overrides, initial snapshots and other diaries.
+  Added optional API preview/confirmation support and migration 0014 for the
+  recalculated date. Existing host routes and action handlers are reused.
+- Added API and browser coverage for confirmation, cancellation, stale previews,
+  signed offsets, protected dates, diary isolation and transactional rollback.
+
+## 0.1.12.2 — 11 November 2026
+
+- Remember graph zoom and pan on return from task details or refresh, scoped to
+  the browser tab, signed-in user, diary and host page. Fit resets the viewport;
+  unavailable session storage falls back to fitting on load.
+- Give the manager Filters control its own CSS-configurable funnel icon and
+  preserve zoom when applying Include completed or other display filters.
+- Added browser regression coverage for icon rendering, completed-task filtering,
+  viewport restoration and Fit. Existing host APIs and routes remain compatible.
+
 ## 0.1.12.1 — 11 November 2026
 
 - Implemented DFUT-019: Graph on the existing Diary Manager URL, with live diary

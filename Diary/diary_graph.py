@@ -38,7 +38,7 @@ def diary_graph(instance, *, include_completed, exclude_blocked, exclude_non_lat
     visible = {row['entry_key'] for row in tasks}
     fields = {row['entry_key']: row for row in CalendarEntry.objects.filter(calendar_id=instance.key, entry_key__in=visible).values(
         'entry_key', 'date_kind', 'milestone__name', 'milestone__label', 'day_offset', 'source_task_key',
-        'task_due_date', 'due_date_override')}
+        'task_due_date', 'due_date_override', 'recalculated_due_date')}
     nodes, edges, milestones = [], [], {}
     by_key = {row['entry_key']: row for row in tasks}
     for row in tasks:
@@ -86,6 +86,8 @@ def diary_graph(instance, *, include_completed, exclude_blocked, exclude_non_lat
             description = f'Task date source · original offset {offset:+d} calendar days · initialized due {spec["task_due_date"]}; snapshot stays fixed'
         else:
             continue
+        if spec['recalculated_due_date'] is not None:
+            description += f' · manager recalculated due {spec["recalculated_due_date"]}'
         if spec['due_date_override'] is not None:
             description += f' · explicit due date override {spec["due_date_override"]}'
         edges.append({'source': source, 'target': target, 'kind': 'date', 'offset': offset,

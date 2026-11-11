@@ -30,7 +30,7 @@
                 {% if task.milestone_name %}<dt class="diary-detail-rule-label">Milestone</dt><dd class="diary-detail-rule-value">{{ task.milestone_name }}. Day offset: {{ task.date_rule.day_offset }}.</dd>{% endif %}
                 {% if task.date_rule.date_kind == 'annual' %}<dt class="diary-detail-rule-label">Annual rule</dt><dd class="diary-detail-rule-value">Month {{ task.date_rule.month }}, day {{ task.date_rule.day }}, year offset {{ task.date_rule.year_offset }}.</dd>{% endif %}
                 {% if task.date_rule.fixed_date %}<dt class="diary-detail-rule-label">Original exact date</dt><dd class="diary-detail-rule-value">{{ task.date_rule.fixed_date|date:'j F Y' }}</dd>{% endif %}
-                {% if task.date_rule.date_kind == 'task' %}<dt class="diary-detail-rule-label">Task date source</dt><dd class="diary-detail-rule-value">{{ task.source_task_name }}. Day offset: {{ task.date_rule.day_offset }}. Date fixed at initialization: {{ task.task_due_date|date:'j F Y' }}. Later source changes do not move this date.</dd>{% endif %}
+                {% if task.date_rule.date_kind == 'task' %}<dt class="diary-detail-rule-label">Task date source</dt><dd class="diary-detail-rule-value">{{ task.source_task_name }}. Day offset: {{ task.date_rule.day_offset }}. Date fixed at initialization: {{ task.task_due_date|date:'j F Y' }}. {% if task.recalculated_due_date %} Last recalculated due date: {{ task.recalculated_due_date|date:'j F Y' }}.{% endif %} Lateness does not move this date. Explicit manager rescheduling of a ready template source may recalculate it after confirmation.</dd>{% endif %}
             </dl>
 
             {# Closed diaries remain readable but cannot accept date edits or completion. #}
@@ -95,7 +95,7 @@
                         {% include 'Diary/partials/task_detail_errors.html' with form=due_form %}
 
                         {# V1 records the manager limitation without claiming automatic date-conflict detection. #}
-                        {% if task.manager and task.source == 'template' %}<p class="diary-detail-date-limit">V1 does not warn managers when a due-date change causes a conflict.</p>{% endif %}
+                        {% if task.manager and task.source == 'template' %}<p class="diary-detail-date-limit">For ready template tasks, review and confirm dependent date recalculations before saving.</p>{% endif %}
                         <button class="diary-button diary-detail-save-date" type="submit" name="action" value="save_date">Save due date</button>
                     </form>
                 {% endif %}
@@ -136,3 +136,5 @@
         </article>
     {% endif %}
 </section>
+
+{% if date_recalculation %}{% include "Diary/partials/date_recalculation.html" %}{% endif %}

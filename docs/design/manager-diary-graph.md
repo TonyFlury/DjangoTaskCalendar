@@ -2,11 +2,13 @@
 
 Date: 11 November 2026.
 
-Status: Implemented DFUT-019 in version **0.1.12.1**.
+Status: Implemented DFUT-019 in version **0.1.12.1**, with viewport persistence
+and filter-icon fixes in **0.1.12.2**, and confirmed dependent-date recalculation
+in **0.1.12.3**.
 This design record describes the intended behaviour. See the
 [Manager graph guide](../../Diary/MANAGER_GRAPH.md) for delivered controls,
-CSS properties and host integration. Refresh uses a full page reload and fits
-the graph; colour mode and zoom/pan are retained only within the current page.
+CSS properties and host integration. Refresh uses a full page reload; tab-local session storage restores zoom/pan
+for each user, diary and host page. Colour mode applies only to the current page.
 
 ## Purpose and entry point
 
@@ -95,6 +97,10 @@ diverge from a source task's current due date after an explicit source override.
 Show the saved offset and fixed/resolved date in relationship details without
 moving the dependent task to make the equation appear true again. An explicit
 override of the dependent task also takes precedence for its displayed due date.
+Explicit manager rescheduling of a ready template task now previews and confirms
+recalculation of open date-source descendants. The graph uses those recalculated
+effective dates; original initialization snapshots remain unchanged. Completed
+tasks and manual overrides stop recalculation along their branches.
 
 A late or completed source must not automatically move its successors. Where actual
 dates and completion dependencies disagree, retain backward-pointing completion

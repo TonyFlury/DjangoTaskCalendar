@@ -1189,7 +1189,8 @@ The static configuration methods do not need an actor.
 | `DiaryInstance.read` | None. | Diary data and entries. |
 | `DiaryInstance.close` | None. | The same diary object after closure. |
 | `DiaryInstance.task` | `entry_key` | Visible task details, edit permission, open blockers, and completion history. |
-| `DiaryInstance.update_due_date` | `entry_key`, `due_date`, `expected_revision` | Updated task details after a permitted diary-specific date edit. |
+| `DiaryInstance.preview_due_date_change` | `entry_key`, `due_date`, `expected_revision` | Old/new dates, affected and skipped tasks, and a signed `confirmation_token`; no writes. |
+| `DiaryInstance.update_due_date` | `entry_key`, `due_date`, `expected_revision`, optional `expected_recalculation` | Updated task details after an atomic date edit and any eligible dependent recalculations. |
 | `DiaryInstance.complete` | `entry_key`, `expected_revision`, optional `close_all=False`, `expected_blockers` | Updated task details after normal or forced completion. |
 | `DiaryInstance.add_entry` | `spec`, optional `directory` | Stable entry UUID. |
 | `DiaryInstance.active_tasks` | Optional `today` | Open tasks in date order, with late tasks first. |
@@ -1437,10 +1438,13 @@ original creation date, including when a template is applied later.
 
 `source_task_key` retains the source task's stable identity and `day_offset`
 retains the rule. These are separate from `predecessors`: a date reference alone
-does not block completion. Source completion, lateness, and later manual due-date
-changes never recalculate downstream snapshots. An authorized explicit override
-can change the selected task's effective due date without changing its snapshot
-or any other task. Creation/application retries also preserve saved dates.
+does not block completion. Completion and lateness never move downstream dates.
+When a manager explicitly changes a ready template task date, open task-relative
+descendants are recalculated in source order after UI confirmation. Completed
+tasks and manual overrides stop propagation along their date chains. Original
+initialization snapshots and date rules remain unchanged; a separate
+`recalculated_due_date` records each new calculated date. Creation/application
+retries preserve saved dates.
 
 `DiaryTemplate.save_version()` and approval validate that sources are in the same
 version and that date references have no self-links or cycles. Incremental draft
@@ -1916,7 +1920,10 @@ Select **Save due date**.
 
 The technical field `CalendarEntry.due_date_override` stores the date for that diary task.
 The original date rule stays unchanged.
-Other diary tasks, source templates, and other diaries stay unchanged.
+A ready template task date change previews the affected downstream date chain.
+Confirm the popup to save all dates together, or Cancel to leave them unchanged.
+Completed tasks and tasks with their own manual date override retain their dates.
+Source templates and other diaries stay unchanged.
 Task lists and status counts use the effective date on their next read.
 The technical field `revision` increases after each date edit or new completion.
 An old form cannot replace a newer task revision.
@@ -1981,7 +1988,13 @@ It also includes the original date rule, effective date, ownership, and completi
 A private blocker appears only as `{'private': True}`.
 
 Use `update_due_date(entry_key=..., due_date=..., expected_revision=...)` for a permitted exact-date override.
-Supply a plain `datetime.date` value.
+Supply a plain `datetime.date` value. Ready template tasks automatically recalculate
+open date-source descendants. To review first, call `preview_due_date_change()`
+with the same arguments, then pass its `confirmation_token` as
+`expected_recalculation` to `update_due_date()`. A changed graph/date/revision or
+expired token rejects the whole edit. Existing callers may omit the optional
+token and perform the atomic reschedule directly. The package UI always requires
+confirmation when dependent dates are affected or protected.
 Use `complete(entry_key=..., expected_revision=...)` for normal completion.
 For forced completion, also supply `close_all=True` and `expected_blockers=task['blocker_token']`.
 Each mutation returns updated task details.
@@ -3054,3 +3067,7 @@ Styling classes are `diary-task-notes` (section), `diary-note-list` (history),
 
 See [user instructions](USER_GUIDE.md#add-task-notes). Verification is in
 `tests/test_task_notes.py`, including database protection and concurrent retries.
+
+Manager rescheduling (version 0.1.12.3) requires migration `0014_calendarentry_recalculated_due_date`.
+Run the host's normal `python manage.py migrate` and deploy updated static files.
+The existing task detail URL, access hooks and success callbacks are reused.

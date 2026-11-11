@@ -307,7 +307,19 @@
         if (window.ResizeObserver) new ResizeObserver(resize).observe(viewport);
         else window.addEventListener('resize', resize);
 
-        return {update(w, h, populated) { width=w; height=h; hasNodes=populated; resize(); }};
+        return {
+            update(w, h, populated) { width=w; height=h; hasNodes=populated; resize(); },
+            snapshot() { return {scale, fitting, left: viewport.scrollLeft, top: viewport.scrollTop}; },
+            restore(state) {
+                if (!state || typeof state.fitting !== 'boolean' || !Number.isFinite(state.scale)
+                    || state.scale <= 0 || state.scale > 2 || !Number.isFinite(state.left)
+                    || !Number.isFinite(state.top) || state.left < 0 || state.top < 0) return;
+                scale = state.scale;
+                fitting = state.fitting;
+                resize();
+                viewport.scrollTo(state.left, state.top);
+            },
+        };
     }
     window.DiaryGraph = Object.freeze({arrangeGraph, positionGraphDates, createViewport});
 })();

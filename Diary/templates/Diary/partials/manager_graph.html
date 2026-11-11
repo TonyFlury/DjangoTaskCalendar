@@ -4,7 +4,7 @@
     {% include 'Diary/partials/presentation_tabs.html' %}
     {% if graph_error %}<p class="diary-manager-error" role="alert">{{ graph_error }}</p>{% else %}
     {% if diary_data.closed %}<p role="status">Archived diary. Existing task-change restrictions apply.</p>{% endif %}
-    <section class="diary-manager-graph" aria-label="Live diary task graph">
+    <section class="diary-manager-graph" data-viewport-key="{{ graph_viewport_key }}" aria-label="Live diary task graph">
         <div class="diary-actions diary-graph-toolbar" role="toolbar" aria-label="Manager graph controls">
             {% if not diary_data.closed %}{% url 'Diary:task-create' as default_task_create_url %}<a class="diary-button diary-toolbar-button diary-toolbar-add" aria-label="Add task" href="{{ task_create_url|default:default_task_create_url }}{% if not diary_ui.trusted_scope %}?diary_key={{ diary_data.key }}{% endif %}"><span class="diary-toolbar-icon" aria-hidden="true"></span><span class="diary-toolbar-label" aria-hidden="true"></span><span class="diary-toolbar-tooltip" aria-hidden="true"></span></a>{% endif %}
             <span class="diary-graph-toolbar-separator" aria-hidden="true"></span>
@@ -16,13 +16,13 @@
             <a class="diary-button diary-toolbar-button diary-toolbar-refresh" href="{{ graph_refresh_url }}" aria-label="Refresh"><span class="diary-toolbar-icon" aria-hidden="true"></span><span class="diary-toolbar-label" aria-hidden="true"></span><span class="diary-toolbar-tooltip" aria-hidden="true"></span></a>
             <label class="diary-graph-colour-control" hidden><input type="checkbox" class="diary-graph-colours" checked> Colour by status</label>
             <div class="diary-graph-toolbar-end">
-                <button class="diary-button diary-manager-graph-filters diary-toolbar-button diary-toolbar-settings diary-toolbar-filter" type="button" aria-label="Filters" hidden><span class="diary-toolbar-icon" aria-hidden="true"></span><span class="diary-toolbar-label" aria-hidden="true"></span><span class="diary-toolbar-tooltip" aria-hidden="true"></span></button>
+                <button class="diary-button diary-manager-graph-filters diary-toolbar-button diary-toolbar-filter" type="button" aria-label="Filters" hidden><span class="diary-toolbar-icon" aria-hidden="true"></span><span class="diary-toolbar-label" aria-hidden="true"></span><span class="diary-toolbar-tooltip" aria-hidden="true"></span></button>
                 <button class="diary-button diary-manager-graph-help diary-toolbar-button diary-toolbar-help diary-toolbar-legend" type="button" aria-label="Legend / Help" hidden><span class="diary-toolbar-icon" aria-hidden="true"></span><span class="diary-toolbar-label" aria-hidden="true"></span><span class="diary-toolbar-tooltip" aria-hidden="true"></span></button>
             </div>
         </div>
         <p class="diary-graph-status" role="status">{{ graph_data.count }} matching tasks · {{ graph_data.milestone_count }} milestones · {{ graph_data.undated_count }} tasks without dates.</p>
         <div class="diary-graph-viewport" role="region" tabindex="0" aria-label="Live task graph. Scroll or drag the background to pan; plus and minus zoom, Home fits." hidden><svg class="diary-graph-canvas" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Diary tasks, milestone dates and relationships"></svg></div>
-        <p class="diary-muted">Positions follow actual due dates, not a calendar-day scale. Undated items are placed after dated items. Date-source offsets describe saved rules; late tasks and source-date overrides do not move fixed snapshots.</p>
+        <p class="diary-muted">Positions follow actual due dates, not a calendar-day scale. Undated items are placed after dated items. Date-source offsets describe saved rules; lateness does not move dates. Explicit manager rescheduling of a ready template source can recalculate dependent dates after confirmation.</p>
         <section class="diary-manager-graph-filter-content" aria-labelledby="diary-manager-graph-filter-heading">
             <h2 id="diary-manager-graph-filter-heading">Task filters</h2>
             <form method="get">

@@ -1,4 +1,7 @@
-# Diary Manager graph (DFUT-019, version 0.1.12.1)
+# Diary Manager graph (DFUT-019, version 0.1.12.3)
+
+Graph was introduced in 0.1.12.1; version 0.1.12.2 fixes the filter icon and
+remembers zoom/pan through navigation, refresh and filter changes.
 
 Choose **Graph** on the existing Diary Manager page, or add `?view=graph` to that
 page's URL. The package remembers the presentation for the signed-in user and
@@ -9,8 +12,10 @@ tasks, and only the milestones referenced by their date rules. It uses saved dia
 data rather than the current template. Task keys always include the diary scope.
 Positions follow actual effective due dates; spacing is schematic rather than a
 calendar-day scale. Undated items follow dated items. A task-relative date remains
-the snapshot fixed when the diary/task was created; late predecessors or subsequent
-source-date overrides do not shift it. Completed tasks use their recorded due date.
+its initial snapshot unless a manager explicitly reschedules a ready template
+source and confirms recalculation of the dependent date chain. Late predecessors
+do not shift dates. Completed tasks and manual overrides are preserved; protected
+branches stop propagation. Completed tasks use their recorded due date.
 
 Task states are Completed, Late, Blocked with a late prerequisite, Blocked, or Ready,
 in that priority order. Open tasks due today count as late. Blocked late tasks keep
@@ -26,9 +31,11 @@ Hover or focus an arrow for its description.
 
 Select a task to open the existing task details and actions. After a note or task
 change, **Back to calendar** returns to Graph with the same filters and fresh states
-for every task. **Refresh** reloads the same manager page and fits the new graph;
-zoom/pan are not persisted across page loads. Zoom and background dragging stay
-inside the fixed-size panel; focus its background and use `+`, `-`, or `Home` to zoom
+for every task. **Refresh** reloads the same manager page. Zoom and pan are
+remembered within the browser tab for each signed-in user, diary and host page, including returns from
+task details. **Fit** resets the viewport. If browser session storage is unavailable,
+the graph falls back to fitting on each load. Only viewport settings are stored.
+Zoom and background dragging stay inside the fixed-size panel; focus its background and use `+`, `-`, or `Home` to zoom
 or fit. Filters and Legend / Help open dialogs. The expandable task list and inline
 filters/help remain usable without JavaScript. Reads and colour changes emit no
 signals. Archived diaries keep their existing action restrictions.
@@ -101,3 +108,8 @@ Toolbar actions reuse the template navigator CSS contract: set
 `--diary-toolbar-icon`, `--diary-toolbar-label`, and `--diary-toolbar-tooltip` on
 `.diary-toolbar-add`, `-zoom-in`, `-zoom-out`, `-fit`, `-refresh`, `-filter`, or
 `-legend`. Labels appear on hover/focus; accessible names stay in the markup.
+
+The explicit rescheduling update in version 0.1.12.3 requires migration
+`0014_calendarentry_recalculated_due_date`. Apply it with the host's normal
+`python manage.py migrate` and deploy the updated static assets. No new host route
+or controller is required.

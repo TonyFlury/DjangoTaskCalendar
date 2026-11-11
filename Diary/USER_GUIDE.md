@@ -206,9 +206,14 @@ When adding a task to an existing diary, the choices include visible tasks with
 due dates. The new task's date is fixed when added. If you also add the task to a
 template, select its **Future source task** and **Future day offset** separately.
 
-These dates do not move if the source finishes late or its due date is edited.
-An explicit permitted edit to this task's date changes this task only. Task details
-retain the original calculated date. Tracking downstream impacts is future work.
+These dates do not move merely because a source finishes late. When the Diary
+Manager changes a ready template task's due date, a confirmation popup lists old
+and new dates for its direct and indirect date-source dependents. Confirm to save
+the whole recalculation, or Cancel to save nothing. Completed tasks and tasks with
+their own manual date override keep their dates and stop propagation along that
+branch. Task details retain the original calculated date and show the latest
+recalculated date. Without JavaScript, the same confirmation appears inline.
+Lateness-impact tracking remains future work.
 
 A date source is separate from a completion predecessor. Select **Predecessors**
 as well if the task must wait for another task to finish. The template's task graph

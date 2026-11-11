@@ -708,6 +708,9 @@ class TaskDetailView(DiarySuccessMixin, DiaryScopeMixin, DiaryOwnerLabelsMixin, 
         if not submitted:
             return render(self.request, self.template_name, context)
 
+        if action == 'cancel_date':
+            return render(self.request, self.template_name, context)
+
         # Unknown actions must never fall through to a different mutation.
         if action not in {'save_date', 'save_owner', 'complete', 'close_all', 'add_note'} or len(self.request.POST.getlist('action')) != 1:
             context['detail_error'] = 'Select one supported task action.'
@@ -736,8 +739,16 @@ class TaskDetailView(DiarySuccessMixin, DiaryScopeMixin, DiaryOwnerLabelsMixin, 
 
                 # Validate dates and revision numbers before invoking the callable API.
                 if due_form.is_valid():
-                    diary.update_due_date(entry_key=entry_key, due_date=due_form.cleaned_data['due_date'],
-                                          expected_revision=due_form.cleaned_data['revision'])
+                    values = {'entry_key': entry_key, 'due_date': due_form.cleaned_data['due_date'],
+                              'expected_revision': due_form.cleaned_data['revision']}
+                    confirmation = self.request.POST.get('date_recalculation_token')
+                    if not confirmation:
+                        preview = diary.preview_due_date_change(**values)
+                        if preview['changes'] or preview['skipped']:
+                            context['date_recalculation'] = preview
+                            return render(self.request, self.template_name, context)
+                        confirmation = preview['confirmation_token']
+                    diary.update_due_date(**values, expected_recalculation=confirmation)
                     result = DiaryViewResult(operation='task_date_updated', diary_key=key, entry_key=entry_key)
 
             # Completion always rechecks the live predecessor chain inside the database transaction.

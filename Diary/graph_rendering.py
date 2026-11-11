@@ -46,7 +46,7 @@ class ManagerGraphRenderingMixin:
             if not trusted:
                 query.append(('diary_key', str(key)))
             node['detail_url'] = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
-        context.update(graph_data=graph, tasks=tasks, diary_data=graph['diary'], calendar_return_token=token,
+        context.update(graph_viewport_key=f'{request.user.pk}:{key}', graph_data=graph, tasks=tasks, diary_data=graph['diary'], calendar_return_token=token,
             graph_refresh_url=request.path + '?' + urlencode(state),
             graph_reset_url=request.path + '?' + urlencode({name: value for name, value in state.items()
                                                           if name in {'view', 'diary_key'}}),

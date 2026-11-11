@@ -1268,6 +1268,7 @@ class DiaryInstance(_DependencyAPI):
                       milestone_name=entry.milestone.name if entry.milestone_id else '')
         result['source_task_name'] = visible.get(entry.source_task_key, {}).get('name', 'Unavailable source task')
         result['task_due_date'] = entry.task_due_date
+        result['recalculated_due_date'] = entry.recalculated_due_date
         if result['date_rule']['source_task_key'] not in visible:
             result['date_rule']['source_task_key'] = None
         today = _comparison_date(None)
@@ -1337,34 +1338,45 @@ class DiaryInstance(_DependencyAPI):
         _queue_task_event(task_note_added, actor=self.actor, entry=entry)
         return self._note_data(note, self._note_author_labels({note.author_ref}), entry_key=entry.entry_key)
 
-    # DV1-032: Users edit their personal additions, while managers can also edit template-task dates.
-    @transaction.atomic
-    def update_due_date(self, *, entry_key, due_date, expected_revision):
-        """Set a diary-specific due date after permission, closure, completion, and revision checks.
-        Raise PermissionDenied for unauthorized edits and ValidationError for invalid or stale input.
-        Keep template rules, ownership, dependencies, and other diaries unchanged.
-        """
-        calendar = _open_calendar(self.actor, self.key, 'use')
+    def _date_edit_entry(self, calendar, entry_key, due_date, expected_revision):
         entry = self._task_entry(calendar, entry_key)
-
-        # A role assignment or copied template task does not grant ordinary users date-edit permission.
         if not self._can_edit_date(entry):
             raise PermissionDenied('Only managers can edit this task date.')
-
-        # Completion freezes the due date and every task field.
         if entry.completed_at is not None:
             raise ValidationError('A completed task cannot change.')
-
-        # Plain calendar dates prevent timestamps or empty values from changing the date interpretation.
         if type(due_date) is not date:
             raise ValidationError('Supply a due date.')
-
-        # A stale form must not replace a date saved by another caller.
         if type(expected_revision) is not int or expected_revision != entry.revision:
             raise ValidationError('This task changed. Reload it before saving.')
+        return entry
+
+    @transaction.atomic
+    def preview_due_date_change(self, *, entry_key, due_date, expected_revision):
+        """Preview explicit manager rescheduling; no task changes are saved."""
+        from .date_recalculation import date_change_plan
+        calendar = _open_calendar(self.actor, self.key, 'use')
+        entry = self._date_edit_entry(calendar, entry_key, due_date, expected_revision)
+        return date_change_plan(self, calendar, entry, due_date)[0]
+
+    @transaction.atomic
+    def update_due_date(self, *, entry_key, due_date, expected_revision, expected_recalculation=None):
+        """Set the date and recalculate open date-source descendants of ready template tasks.
+        Explicit dependent overrides and completed records are preserved. UI callers can
+        submit a preview token to reject changes to the reviewed graph. All writes are atomic.
+        """
+        from .date_recalculation import date_change_plan, check_confirmation
+        calendar = _open_calendar(self.actor, self.key, 'use')
+        entry = self._date_edit_entry(calendar, entry_key, due_date, expected_revision)
+        plan, affected, payload = date_change_plan(self, calendar, entry, due_date)
+        if expected_recalculation is not None:
+            check_confirmation(expected_recalculation, payload)
         entry.due_date_override = due_date
         entry.revision += 1
         entry.save()
+        for child, calculated in affected:
+            child.recalculated_due_date = calculated
+            child.revision += 1
+            child.save(update_fields=['recalculated_due_date', 'revision'])
         return self.task(entry_key=entry.entry_key)
 
     # DV1-036, DV1-037, DV1-038: Normal and forced completion share the diary write lock.

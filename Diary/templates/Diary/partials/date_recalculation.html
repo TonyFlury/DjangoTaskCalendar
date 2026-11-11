@@ -1,0 +1,17 @@
+<section class="diary diary-date-recalculation" aria-labelledby="diary-date-recalculation-heading">
+    <h2 id="diary-date-recalculation-heading">Confirm dependent date recalculation</h2>
+    <p>Change {{ task.name }} from {{ date_recalculation.old_date|date:'j F Y'|default:'Date not set' }} to {{ date_recalculation.new_date|date:'j F Y' }}?</p>
+    <p>The following task dates will be recalculated in this diary. Nothing has been saved yet.</p>
+    <table class="diary-date-recalculation-table"><thead><tr><th scope="col">Task</th><th scope="col">Current due date</th><th scope="col">New due date</th></tr></thead><tbody>
+        {% for change in date_recalculation.changes %}<tr><th scope="row">{{ change.name }}</th><td>{{ change.old_date|date:'j F Y'|default:'Date not set' }}</td><td>{{ change.new_date|date:'j F Y' }}</td></tr>{% empty %}<tr><td colspan="3">No dependent dates will change.</td></tr>{% endfor %}
+    </tbody></table>
+    {% if date_recalculation.skipped %}<p>These tasks and their downstream date chains retain their existing dates:</p><ul>{% for item in date_recalculation.skipped %}<li>{{ item.name }} — {{ item.reason }}</li>{% endfor %}</ul>{% endif %}
+    <form class="diary-date-recalculation-form" method="post" action="{{ diary_form_url }}">
+        {% csrf_token %}{% include 'Diary/partials/form_fields.html' %}
+        <input type="hidden" name="revision" value="{{ due_form.cleaned_data.revision }}">
+        <input type="hidden" name="due_date" value="{{ date_recalculation.new_date|date:'Y-m-d' }}">
+        <input type="hidden" name="date_recalculation_token" value="{{ date_recalculation.confirmation_token }}">
+        <div class="diary-actions"><button type="submit" name="action" value="save_date" class="diary-button diary-button-primary diary-confirm-date-recalculation">Confirm date changes</button><button type="submit" name="action" value="cancel_date" class="diary-button diary-cancel-date-recalculation">Cancel</button></div>
+    </form>
+</section>
+<dialog class="diary-calendar-dialog diary-date-recalculation-dialog" aria-labelledby="diary-date-recalculation-heading"></dialog>
