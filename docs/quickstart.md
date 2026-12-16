@@ -4,19 +4,23 @@ Build a diary for a workshop and complete its first task. Use a fresh Django
 project with the standard user model, admin, sessions, messages, static files
 and app template discovery. Use a separate PostgreSQL database for this demo.
 
-## Install the wheel
+## Install from PyPI
 
-From the source checkout, in a Python 3.12 virtual environment, run
+In a Python 3.12 virtual environment, install Django Task Calendar.
 
 ```bash
-python -m pip install build
-python -m build
-python -m pip install dist/django_task_calendar-0.1.12.6-py3-none-any.whl 'psycopg[binary]'
+python -m pip install django-task-calendar
+```
+
+The demo also needs a PostgreSQL driver. Install Psycopg and create the project.
+
+```bash
+python -m pip install 'psycopg[binary]'
 django-admin startproject demo
 cd demo
 ```
 
-The wheel requires Django 5.0 exactly. In `demo/settings.py`, replace the
+The package requires Django 5.0 exactly. In `demo/settings.py`, replace the
 default SQLite connection with your PostgreSQL connection. For a local
 database named `workshop` with the current user granted schema creation rights,
 use the following settings after the existing app list.

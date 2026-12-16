@@ -1,5 +1,10 @@
 # Version timeline
 
+## 0.1.12.7 — 16 December 2026
+
+- Update the PyPI description and quick start to install `django-task-calendar`
+  by name. List the PostgreSQL driver separately for the workshop example.
+
 ## 0.1.12.6 — 2 December 2026 (build)
 
 - Count an unfinished task as late only when its due date is before today
