@@ -11,10 +11,10 @@ work to people or teams, and see which tasks are ready, blocked or late.
 
 Requires **Python 3.12+**, **Django 5.0 exactly** and **PostgreSQL**.
 
-From the repository root, install `django-task-calendar` into your project’s virtual environment.
+Install the package in your Django project’s virtual environment.
 
 ```bash
-python -m pip install . 'psycopg[binary]'
+python -m pip install django-task-calendar
 ```
 
 In `settings.py`, register the app and name your Django groups.
