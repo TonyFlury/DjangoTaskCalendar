@@ -1,39 +1,41 @@
 # Django Task Calendar
 
-Django Task Calendar helps teams organise recurring work around important dates.
-Use it to prepare for a workshop, run an annual event or coordinate a project.
-Your Django site controls sign-in and decides which diaries each person can open.
+Plan recurring work in Django. Turn milestones into task deadlines, assign
+work to people or teams, and see which tasks are ready, blocked or late.
 
-![My Diary showing a ready workshop task](https://raw.githubusercontent.com/TonyFlury/DjangoTaskCalendar/main/docs/_static/personal.png)
+- Reuse versioned task templates across projects.
+- Browse tasks by list, day, week or month.
+- Trace dependencies in the manager graph and review completion history.
 
-## How it works
+## Quick start
 
-Build a reusable task template and approve a version. When you create a diary,
-supply milestone dates and let Diary calculate the due dates. For example,
-a room check can be due one day before a workshop opens. You can also start
-with an empty diary and apply a template later. Updating a template leaves
-existing diaries unchanged.
+Requires **Python 3.12+**, **Django 5.0 exactly** and **PostgreSQL**.
 
-People can find their tasks in a list or switch to day, week and month views.
-A task can belong to a person, a group or the whole team. One completion
-finishes shared work for everyone. Managers can inspect dependencies in a
-graph, review completion history and adjust permitted dates.
+From the repository root, install `django-task-calendar` into your project’s virtual environment.
 
-## Installation and guides
+```bash
+python -m pip install . 'psycopg[binary]'
+```
 
-The distribution is `django-task-calendar`. Register the app as `Diary`.
-Use Python 3.12 or later and PostgreSQL. The package pins Django to 5.0.
-Check that requirement before installing in an existing project.
+In `settings.py`, register the app and name your Django groups.
 
-- [Get started](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/docs/quickstart.md) walks through building the wheel, configuring groups, granting access and completing a task.
-- [Integrate Diary](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/Diary/README.md) covers settings, Python and HTTP APIs, permissions and styling.
-- [Use Diary](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/Diary/USER_GUIDE.md) explains everyday tasks and manager workflows.
-- [Build the package and documentation](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/BUILD.md) describes local checks.
+```python
+INSTALLED_APPS.append("Diary")
+DIARY_MANAGER = "Officer"
+DIARY_USER = "ExecMember"
+DIARY_TASK_OWNER_ROLES = ("ExecMember", "Officer")
+```
 
-Use the supplied Django pages or embed individual components in your own
-templates. The default routes grant no diary access. Supply permitted diary
-keys from trusted host records for every page and data request.
+Run `python manage.py migrate` from your project directory.
+Follow the [workshop walkthrough](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/docs/quickstart.md#create-the-first-task)
+to populate the groups, grant diary access and complete your first task.
 
-## Licence
+## Documentation
 
-[GNU General Public License version 3 or later](https://www.gnu.org/licenses/gpl-3.0.html).
+[Installation](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/docs/quickstart.md) ·
+[Integration and APIs](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/Diary/README.md) ·
+[User and manager guide](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/Diary/USER_GUIDE.md) ·
+[Build instructions](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/BUILD.md) ·
+[Changelog](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/CHANGELOG.md)
+
+Licensed under [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html).
