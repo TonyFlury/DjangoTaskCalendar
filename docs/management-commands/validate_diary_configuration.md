@@ -28,7 +28,7 @@ database validation failure produces a command error and nonzero exit status.
 **Deployment warning:** a successful result describes the database at that moment.
 It does not continuously monitor membership or confirm that every task has an
 eligible owner. Django startup validates setting values without this database
-check. If enabled, [validation middleware](../../Diary/README.md#optional-validation-middleware)
+check. If enabled, [validation middleware](../integration/configuration.md#optional-validation-middleware)
 checks groups on each worker's first request and stops checking after success.
 
 If validation fails, check the selected database, apply pending migrations, and

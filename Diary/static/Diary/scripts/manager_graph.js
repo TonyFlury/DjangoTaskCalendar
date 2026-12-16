@@ -75,7 +75,7 @@
             node.orphaned ? 'Owner needs review' : node.context_outside_view ? 'Related item outside view' : node.owner_label]
             : [node.name, 'Milestone', node.date || 'Date not set'];
         const title = [node.name, ...lines.slice(1), node.description || '', node.context_outside_view ? 'Related item outside view' : ''].filter(Boolean).join(' · ');
-        const group = element('g', {class:task ? `diary-graph-node diary-graph-task-${node.state}${node.blocked ? ' diary-graph-task-blocked-pattern' : ''}${node.orphaned ? ' diary-graph-task-orphaned' : ''}` : 'diary-graph-milestone',
+        const group = element('g', {class:task ? `diary-graph-node diary-graph-task-${node.state}${node.blocked && !node.late ? ' diary-graph-task-blocked-pattern' : ''}${node.orphaned ? ' diary-graph-task-orphaned' : ''}` : 'diary-graph-milestone',
             tabindex:0, role:task ? 'link' : 'img', 'aria-label':title, 'data-node-key':node.key});
         group.append(element('title', {}, title));
         if (task) {

@@ -1,4 +1,4 @@
-# Diary Manager graph (DFUT-019, version 0.1.12.3)
+# Manager graph
 
 Graph was introduced in 0.1.12.1; version 0.1.12.2 fixes the filter icon and
 remembers zoom/pan through navigation, refresh and filter changes.
@@ -17,12 +17,12 @@ source and confirms recalculation of the dependent date chain. Late predecessors
 do not shift dates. Completed tasks and manual overrides are preserved; protected
 branches stop propagation. Completed tasks use their recorded due date.
 
-Task states are Completed, Late, Blocked with a late prerequisite, Blocked, or Ready,
-in that priority order. Open tasks due today count as late. Blocked late tasks keep
-their blocked label and dashed outline. Ownership and missing-date warnings are
-separate. Completed prerequisites never remain active blockers.
+Open tasks due before today use a pale red background and red glow. A late task
+keeps its blocked label when applicable. Other blocked tasks have a dotted outline,
+and other ready tasks have a light green background. Ownership and missing-date
+warnings are separate. Completed prerequisites never remain active blockers.
 
-Graph uses the existing manager filters, including **Show completed**, which is off
+Graph uses the existing manager filters, including **include completed tasks**, which is off
 by default. Hidden neighbours are omitted from both the diagram and its payload;
 the remaining tasks keep status calculated from the complete diary. No shortcut
 edges are invented. Solid arrows show completion prerequisites and dashed arrows

@@ -29,7 +29,7 @@ class DiaryTimeZoneTests(TestCase):
                                         milestone_dates={}, template_version_key=version.key)
         scoped = Actor(actor.reference, actor.groups, frozenset({diary.key}))
         self.diary = DiaryAPI(actor=scoped).diary(key=diary.key)
-        self.instant = datetime(2027, 1, 1, 0, 30, tzinfo=datetime_timezone.utc)
+        self.instant = datetime(2027, 1, 2, 0, 30, tzinfo=datetime_timezone.utc)
 
     def test_absent_override_uses_project_time_zone_despite_active_user_zone(self):
         """Use TIME_ZONE when the Diary setting is absent, even during user-zone activation."""

@@ -63,12 +63,18 @@ normal visibility and assignment rules.
 | Milestone | A named date, such as an event date, used to calculate task dates. |
 | Predecessor | A task that must finish before another task can complete. |
 | Successor | A task that depends on another task. |
-| Ready | An incomplete task with no open predecessors. |
-| Blocked | An incomplete task with at least one open predecessor. |
-| Late | An incomplete task due today or earlier, using the time zone set for Diary. |
+| Ready | An incomplete task with no open predecessors and no future milestone holding it back. |
+| Blocked | An incomplete task with an open predecessor or a date rule that places it on or after a milestone that has yet to arrive. |
+| Late | An incomplete task due before today, using the time zone set for Diary. |
 
 A task can be both **Blocked** and **Late**.
+A task with a future due date can be **Blocked**. In the personal and manager
+task lists, the late highlight applies only to the task's own due date.
 A task without a due date is not late.
+For example, a task due three days after an event is blocked until the event date
+in the Diary time zone. On that date, it becomes ready if all its task
+predecessors are complete. **Close all** cannot complete tasks that are still
+waiting for a milestone.
 
 A DiaryUser has ordinary Diary access.
 A DiaryManager also has assignment and template permissions.
@@ -125,7 +131,7 @@ The **Task status** control provides the same categories.
 | Selection | Tasks shown |
 | --- | --- |
 | All open tasks | Ready tasks, plus blocked tasks when **show blocked also** is selected. |
-| Late only | Tasks due today or earlier, including blocked tasks. |
+| Late only | Tasks due before today, including blocked tasks. |
 | Ready and not late | Ready tasks whose dates are not late, including tasks without a date. |
 | Blocked and not late | Blocked tasks whose dates are not late. |
 
@@ -141,14 +147,13 @@ A selected diary stays selected.
 
 | Appearance | Meaning |
 | --- | --- |
-| Red border and shadow | The task itself is late. |
-| Amber border and shadow | The task is blocked by a late direct predecessor, but is not itself late. |
-| Dashed border | The task is blocked without a late direct predecessor. |
+| Pale red background and red glow | The task is late, whether ready or blocked. |
+| Dotted border | The task is blocked and is not late. |
+| Light green background | The task is ready and is not late. |
 | Ready or Blocked text | The task's current predecessor state. |
 | Date not set | The task has no due date. |
 
-The red border takes priority over the amber border.
-The text labels also identify task states.
+Late styling takes priority. The text labels also identify task states.
 
 ## Add a personal task
 
@@ -323,7 +328,7 @@ It also includes personal additions that you can manage.
 | --- | --- |
 | include completed tasks | Add completed tasks and their completion records. |
 | exclude blocked tasks | Hide blocked incomplete tasks. |
-| exclude non-late tasks | Keep only incomplete tasks due today or earlier. |
+| exclude non-late tasks | Keep only incomplete tasks due before today. |
 
 The selected checkboxes apply together.
 Completed tasks are never late or blocked.
@@ -651,7 +656,7 @@ The current web pages have these limits:
 - Managers receive no automatic warning when a due-date change causes a scheduling conflict.
 - Completed tasks cannot be reopened or edited.
 - A group or whole-team task has one shared completion record.
-- Task details provide no controls to change task names, descriptions, or owners.
+- Task names and descriptions are fixed. Managers can reassign orphaned template tasks.
 - Predecessor links are copied when a template is first applied and then frozen. Managers cannot edit those links.
 - Task details provide no task deletion control.
 - Milestone date editing is unavailable in these pages.

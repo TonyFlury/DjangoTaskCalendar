@@ -1,44 +1,39 @@
-# DjangoTaskCalendar
+# Django Task Calendar
 
-Reusable task diaries for Django applications, with versioned templates, milestone dates, dependencies, and team ownership.
+Django Task Calendar helps teams organise recurring work around important dates.
+Use it to prepare for a workshop, run an annual event or coordinate a project.
+Your Django site controls sign-in and decides which diaries each person can open.
 
-DjangoTaskCalendar creates named diaries for personal and team tasks.
-Diaries can start empty and receive an approved task template later, preserving personal work.
-It calculates task dates and identifies ready, blocked, late, and completed work.
-Tasks can belong to a person, a configured group, or the whole team.
-The application provides permission-checked Python APIs, Django pages, reusable templates, and validated template fixture transfer.
+![My Diary showing a ready workshop task](https://raw.githubusercontent.com/TonyFlury/DjangoTaskCalendar/main/docs/_static/personal.png)
 
-PostgreSQL is currently required for development, tests, and production.
-Database independence is a package goal. [DB-001](TODO.md#database-independence-and-testing) requires SQLite support and automated testing alongside PostgreSQL; SQLite support is not yet verified.
-The [version support requirements](TODO.md#framework-and-database-version-support) also require automated testing and documented support for modern Django and PostgreSQL releases. The package currently pins Django to 5.0; broader compatibility remains to be verified.
-The Python application name remains `Diary`.
-Host applications own event lifecycle rules, user-group configuration, permitted diary scope, and integration presentation.
-GarageSale integration code is not included in this repository.
+## How it works
 
-## Repository status
+Build a reusable task template and approve a version. When you create a diary,
+supply milestone dates and let Diary calculate the due dates. For example,
+a room check can be due one day before a workshop opens. You can also start
+with an empty diary and apply a template later. Updating a template leaves
+existing diaries unchanged.
 
-This repository contains the extracted Diary implementation and its application history.
-It is a source repository. Distribution packaging and release publication remain separate work.
-The [TODO list](TODO.md) tracks packaging and the complete standalone README and documentation set.
-No published package name, supported-version matrix, or release installation procedure is claimed yet.
+People can find their tasks in a list or switch to day, week and month views.
+A task can belong to a person, a group or the whole team. One completion
+finishes shared work for everyone. Managers can inspect dependencies in a
+graph, review completion history and adjust permitted dates.
 
-## Existing documentation
+## Installation and guides
 
-- [Version timeline and changelog](CHANGELOG.md)
-- [Package build guide](BUILD.md)
-- [Management command help](docs/management-commands/README.md)
-- [Developer guide](Diary/README.md)
-- [User guide](Diary/USER_GUIDE.md)
-- [Weekly and monthly task calendars](Diary/CALENDAR_VIEWS.md)
-- [V1 implementation checklist](Diary/TODO_V1.md)
-- [Design record](docs/design/event-calendar.md)
-- [Weekly and monthly task view proposal](docs/design/weekly-monthly-task-views.md)
-- [Diary Manager graph and host CSS guide](Diary/MANAGER_GRAPH.md)
+The distribution is `django-task-calendar`. Register the app as `Diary`.
+Use Python 3.12 or later and PostgreSQL. The package pins Django to 5.0.
+Check that requirement before installing in an existing project.
 
-These documents preserve the implementation record from the original project.
-Their conversion into a complete standalone documentation set remains open in [TODO.md](TODO.md).
+- [Get started](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/docs/quickstart.md) walks through building the wheel, configuring groups, granting access and completing a task.
+- [Integrate Diary](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/Diary/README.md) covers settings, Python and HTTP APIs, permissions and styling.
+- [Use Diary](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/Diary/USER_GUIDE.md) explains everyday tasks and manager workflows.
+- [Build the package and documentation](https://github.com/TonyFlury/DjangoTaskCalendar/blob/main/BUILD.md) describes local checks.
 
-## Extraction verification
+Use the supplied Django pages or embed individual components in your own
+templates. The default routes grant no diary access. Supply permitted diary
+keys from trusted host records for every page and data request.
 
-The extracted application passed 225 tests against a separate PostgreSQL database.
-The test run blocked GarageSale imports after database connection setup.
+## Licence
+
+[GNU General Public License version 3 or later](https://www.gnu.org/licenses/gpl-3.0.html).

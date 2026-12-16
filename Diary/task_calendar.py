@@ -130,7 +130,7 @@ def task_period(api, *, view, anchor_date, diary_key, mode, include_completed, s
                 continue
             rows.append({**task, 'orphaned': task['entry_key'] in orphaned,
                          'status_label': task['state'].capitalize(),
-                         'date_label': 'Due today' if task['late'] and task['date'] == today else 'Late' if task['late'] else ''})
+                         'date_label': 'Due today' if task['completed_at'] is None and task['date'] == today else 'Late' if task['late'] else ''})
     rows.sort(key=lambda row: (not row['orphaned'], row['completed_at'] is not None,
                               row['name'].casefold(), str(row['diary_key']), str(row['entry_key'])))
     buckets = defaultdict(list)

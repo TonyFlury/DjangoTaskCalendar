@@ -4,7 +4,7 @@
         <h2 class="diary-heading diary-task-heading">{{ diary_heading|default:"Tasks" }}</h2>
         <ul class="diary-task-list">
             {% for task in tasks %}
-                <li class="diary-task {% if task.state == 'blocked' %}diary-task-blocked{% else %}diary-task-ready{% endif %}{% if task.blocked_late and not task.late %} diary-task-blocked-late{% endif %}{% if task.late %} diary-task-late{% endif %}">
+                <li class="diary-task {% if task.state == 'blocked' %}diary-task-blocked{% else %}diary-task-ready{% endif %}{% if task.late %} diary-task-late{% endif %}">
                     <strong class="diary-task-title">{{ task.name }}</strong>
 
                     {# DV1-023: Routed task lists retain their diary scope in the detail link. Plain embedded lists can omit it. #}

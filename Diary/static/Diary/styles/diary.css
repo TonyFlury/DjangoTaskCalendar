@@ -153,8 +153,7 @@
 .diary .diary-manager-task-title { margin-block: 0 .5rem; font-size: 1.15rem; }
 .diary .diary-manager-task-description { white-space: pre-wrap; }
 .diary .diary-manager-task-states { display: flex; flex-wrap: wrap; gap: .4rem; }
-.diary .diary-manager-task-blocked { border-style: dashed; }
-.diary .diary-manager-task-blocked-late { border: 2px solid var(--diary-blocked); box-shadow: 0 0 .4rem var(--diary-blocked); }
+.diary .diary-manager-task-blocked { border-style: dotted; }
 .diary .diary-manager-task-late { border: 2px solid var(--diary-late); box-shadow: 0 0 .4rem var(--diary-late); }
 .diary .diary-manager-status-late { color: var(--diary-late); }
 .diary .diary-manager-status-blocked { color: var(--diary-blocked); }
@@ -176,8 +175,7 @@
 .diary .diary-personal-status-link { color: var(--diary-accent); border: 1px solid var(--diary-border); border-radius: var(--diary-radius); padding: .4rem .7rem; }
 .diary .diary-personal-status-count { font-weight: bold; }
 .diary .diary-personal-group { overflow-wrap: anywhere; }
-.diary .diary-task-blocked { border: 1px dashed var(--diary-border); padding: 1rem; border-radius: var(--diary-radius); }
-.diary .diary-task-blocked-late { border: 2px solid var(--diary-blocked); box-shadow: 0 0 .4rem var(--diary-blocked); }
+.diary .diary-task-blocked { border: 1px dotted var(--diary-border); padding: 1rem; border-radius: var(--diary-radius); }
 .diary .diary-task-late { border: 2px solid var(--diary-late); box-shadow: 0 0 .4rem var(--diary-late); padding: 1rem; border-radius: var(--diary-radius); }
 
 /* DV1-023, DV1-032, DV1-039, DV1-041: Task details expose state classes and controls for host styling. */
@@ -189,8 +187,7 @@
 .diary .diary-detail-blocker-date, .diary .diary-detail-date-limit { color: var(--diary-muted); }
 .diary .diary-detail-error, .diary .diary-detail-field-error { color: var(--diary-late); }
 .diary .diary-detail-late { border-color: var(--diary-late); box-shadow: 0 0 .4rem var(--diary-late); }
-.diary .diary-detail-blocked-late { border-color: var(--diary-blocked); box-shadow: 0 0 .4rem var(--diary-blocked); }
-.diary .diary-detail-blocked { border-style: dashed; }
+.diary .diary-detail-blocked { border-style: dotted; }
 .diary .diary-detail-completed { border-color: var(--diary-completed); }
 .diary .diary-task-detail-link { display: inline-block; margin: .25rem .5rem; color: var(--diary-accent); }
 
@@ -253,7 +250,7 @@
 .diary .diary-graph-node text { fill: var(--diary-text); pointer-events: none; }
 .diary .diary-graph-node:hover rect, .diary .diary-graph-node:focus rect { stroke: var(--diary-focus); stroke-width: 3; }
 .diary .diary-graph-node:focus { outline: none; }
-.diary .diary-graph-edge-date { stroke: var(--diary-muted); stroke-dasharray: 6 4; }
+.diary .diary-graph-edge-date { stroke: var(--diary-muted); stroke-dasharray: 1 4; stroke-linecap: round; }
 .diary .diary-graph-arrow-date { fill: var(--diary-muted); }
 .diary .diary-graph-milestone { cursor: default; }
 .diary .diary-graph-milestone polygon { fill: var(--diary-surface); stroke: var(--diary-accent); stroke-width: 2; }
@@ -292,8 +289,7 @@
 .diary .diary-calendar-day-view .diary-calendar-task-link { display: block; overflow: visible; }
 .diary button.diary-calendar-task-link { background: none; border: 0; padding: 0; text-align: start; font: inherit; font-weight: bold; text-decoration: underline; cursor: pointer; width: 100%; }
 .diary .diary-calendar-late { box-shadow: 0 0 .25rem var(--diary-late); border-color: var(--diary-late); }
-.diary .diary-calendar-blocked-late { box-shadow: 0 0 .25rem var(--diary-blocked); border-color: var(--diary-blocked); }
-.diary .diary-calendar-blocked { border-style: dashed; }
+.diary .diary-calendar-blocked { border-style: dotted; }
 .diary .diary-calendar-completed { border-color: var(--diary-completed); }
 .diary .diary-calendar-ownership-warning { display: block; color: var(--diary-late); font-size: .8rem; }
 .diary .diary-calendar-list { display: block; }
@@ -315,22 +311,17 @@
 
 /* Shared live-task palette. Hosts may override these public variables on .diary,
    or on .diary-manager-graph to customise only the graph. */
-.diary :is(.diary-graph-task-ready, .diary-manager-task-ready, .diary-calendar-ready) {
-    --_diary-state-background: var(--diary-task-ready-background, #eef6ff);
-    --_diary-state-border: var(--diary-task-ready-border, #366895);
-    --_diary-state-text: var(--diary-task-ready-text, #173c5d);
+.diary :is(.diary-graph-task-ready, .diary-manager-task-ready, .diary-calendar-ready, .diary-task-ready, .diary-detail-ready) {
+    --_diary-state-background: var(--diary-task-ready-background, #eaf7ee);
+    --_diary-state-border: var(--diary-task-ready-border, #287343);
+    --_diary-state-text: var(--diary-task-ready-text, #17532c);
 }
 .diary :is(.diary-graph-task-blocked, .diary-manager-task-blocked, .diary-calendar-blocked) {
     --_diary-state-background: var(--diary-task-blocked-background, #f2f2f2);
     --_diary-state-border: var(--diary-task-blocked-border, #777);
     --_diary-state-text: var(--diary-task-blocked-text, #383838);
 }
-.diary :is(.diary-graph-task-blocked-late, .diary-manager-task-blocked-late, .diary-calendar-blocked-late) {
-    --_diary-state-background: var(--diary-task-blocked-late-background, #fff4dd);
-    --_diary-state-border: var(--diary-task-blocked-late-border, #916300);
-    --_diary-state-text: var(--diary-task-blocked-late-text, #674600);
-}
-.diary :is(.diary-graph-task-late, .diary-manager-task-late, .diary-calendar-late) {
+.diary :is(.diary-graph-task-late, .diary-manager-task-late, .diary-calendar-late, .diary-task-late, .diary-detail-late) {
     --_diary-state-background: var(--diary-task-late-background, #ffeded);
     --_diary-state-border: var(--diary-task-late-border, #b42318);
     --_diary-state-text: var(--diary-task-late-text, #861b13);
@@ -340,16 +331,22 @@
     --_diary-state-border: var(--diary-task-completed-border, #287343);
     --_diary-state-text: var(--diary-task-completed-text, #17532c);
 }
-.diary :is(.diary-manager-task, .diary-calendar-task, .diary-graph-legend li) {
+.diary :is(.diary-manager-task, .diary-calendar-task, .diary-task, .diary-detail-task, .diary-graph-legend li) {
     background: var(--_diary-state-background, var(--diary-surface));
     border-color: var(--_diary-state-border, var(--diary-border));
     color: var(--_diary-state-text, var(--diary-text));
 }
-.diary :is(.diary-calendar-late, .diary-calendar-blocked-late) { box-shadow: 0 0 .25rem var(--_diary-state-border); }
+.diary :is(.diary-task-late, .diary-manager-task-late, .diary-calendar-late, .diary-detail-late, li.diary-graph-task-late) {
+    box-shadow: 0 0 .4rem var(--_diary-state-border);
+}
+.diary .diary-graph-legend li.diary-graph-task-blocked { border-style: dotted; }
 .diary .diary-manager-graph .diary-graph-node rect { fill: var(--_diary-state-background); stroke: var(--_diary-state-border); }
+.diary .diary-manager-graph:not(.diary-graph-neutral) .diary-graph-task-late rect {
+    filter: drop-shadow(0 0 .2rem var(--_diary-state-border));
+}
 .diary .diary-manager-graph .diary-graph-node text { fill: var(--_diary-state-text); font-size: 12px; }
 .diary .diary-manager-graph .diary-graph-node:is(:hover, :focus) rect { stroke: var(--diary-focus); stroke-width: 3; }
-.diary .diary-manager-graph .diary-graph-task-blocked-pattern rect { stroke-dasharray: 6 4; }
+.diary .diary-manager-graph .diary-graph-task-blocked-pattern rect { stroke-dasharray: 1 4; stroke-linecap: round; }
 .diary .diary-manager-graph .diary-graph-edge-inactive:not(.diary-graph-edge-date) { opacity: .55; }
 .diary .diary-manager-graph.diary-graph-neutral .diary-graph-node {
     --_diary-state-background: var(--diary-surface); --_diary-state-border: var(--diary-border); --_diary-state-text: var(--diary-text);
@@ -362,7 +359,6 @@
 .diary .diary-graph-legend li { padding: .5rem; margin-block: .25rem; border: 2px solid var(--_diary-state-border); border-radius: .3rem; }
 .diary .diary-manager-graph { min-width: 0; }
 .diary .diary-manager-graph [hidden] { display: none; }
-.diary :is(.diary-manager-task-late, .diary-manager-task-blocked-late) { box-shadow: 0 0 .4rem var(--_diary-state-border); }
 .diary .diary-manager-task :is(.diary-status, .diary-manager-completion), .diary .diary-calendar-task-link { color: var(--_diary-state-text, var(--diary-text)); }
 
 .diary .diary-toolbar-refresh { --diary-toolbar-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M20%2011a8%208%200%201%200-2%206M20%204v7h-7%22%2F%3E%3C%2Fsvg%3E"); --diary-toolbar-label: "Refresh"; --diary-toolbar-tooltip: var(--diary-toolbar-label); }

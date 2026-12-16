@@ -467,7 +467,20 @@ class CalendarEntry(EntryFields):
 
     @property
     def is_ready(self):
-        return self.completed_at is None and not self.predecessors.filter(completed_at__isnull=True).exists()
+        if self.completed_at is not None:
+            return False
+        zone = ZoneInfo(getattr(settings, 'DIARY_TIME_ZONE', settings.TIME_ZONE))
+        return (self.future_milestone_date(today=timezone.localdate(timezone=zone)) is None
+                and not self.predecessors.filter(completed_at__isnull=True).exists())
+
+    def future_milestone_date(self, *, today, source_dates=None):
+        """Return the future milestone for an open task dated on or after it."""
+        if (self.completed_at is not None or self.date_kind not in {DateKind.SOURCE, DateKind.RELATIVE}
+                or self.day_offset < 0):
+            return None
+        dates = self.calendar.date_context() if source_dates is None else source_dates
+        milestone_date = dates.get(self.milestone.name)
+        return milestone_date if milestone_date is not None and milestone_date > today else None
 
 
 class DependencyFields(ValidatedModel):

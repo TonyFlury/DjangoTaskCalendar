@@ -379,13 +379,13 @@ class TaskEditingTests(TaskEditingFixtures, TestCase):
         self.assertContains(manager, 'diary-manager-task-completed')
 
     def test_detail_highlights_use_direct_blockers_and_give_late_tasks_priority(self):
-        """Use amber only for a late direct blocker and give the selected task's own lateness red priority."""
+        """Use standard blocked styling until the selected task itself becomes late."""
         self.block_personal()
         self.diary.update_due_date(entry_key=self.first.entry_key, due_date=date(2020, 1, 1), expected_revision=0)
         page = self.client.get(self.task_url())
         self.assertNotContains(page, 'diary-detail-blocked-late')
         self.diary.update_due_date(entry_key=self.second.entry_key, due_date=date(2020, 1, 2), expected_revision=0)
-        self.assertContains(self.client.get(self.task_url()), 'diary-detail-blocked-late')
+        self.assertContains(self.client.get(self.task_url()), 'diary-detail-blocked')
         self.user_diary.update_due_date(entry_key=self.personal, due_date=date(2020, 1, 3), expected_revision=0)
         page = self.client.get(self.task_url())
         self.assertContains(page, 'diary-detail-late')

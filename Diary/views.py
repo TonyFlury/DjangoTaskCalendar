@@ -3,7 +3,6 @@ import logging
 from datetime import date
 from uuid import UUID, uuid4
 from urllib.parse import urlencode
-from zoneinfo import ZoneInfo
 
 from django import forms
 from django.conf import settings
@@ -18,7 +17,6 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.views import View
 from django.views.generic.base import ContextMixin
-from django.utils import timezone
 from django.utils.cache import patch_cache_control, patch_vary_headers
 
 from .api import Actor, DiaryAPI
@@ -828,19 +826,13 @@ class ManagerDiaryView(DiaryPresentationMixin, DiaryScopeMixin, DiaryOwnerLabels
         Completed entries are never late or blocked in this manager view.
         Partial DV1-039: Identify late tasks and blocked tasks with late direct predecessors.
         """
-        today = timezone.localdate(timezone=ZoneInfo(getattr(settings, 'DIARY_TIME_ZONE', settings.TIME_ZONE)))
         labels, members = self.get_owner_labels(data['entries'])
         orphaned = orphaned_entry_keys(data['entries'], directory=DjangoOwnerDirectory())
-        late_keys = set()
-        for entry in data['entries']:
-
-            # Completed and undated tasks must not count as late predecessors.
-            if entry['completed_at'] is None and entry['date'] is not None and entry['date'] <= today:
-                late_keys.add(entry['entry_key'])
+        late_keys = {entry['entry_key'] for entry in data['entries'] if entry['late']}
         tasks = []
         for entry in data['entries']:
             completed = entry['completed_at'] is not None
-            blocked = not completed and bool(entry['blocking_predecessors'])
+            blocked = not completed and not entry['ready']
             late = entry['entry_key'] in late_keys
 
             # The default excludes history, and selected exclusions apply together.

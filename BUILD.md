@@ -90,3 +90,27 @@ Building and checking distributions do not publish them to a package index.
 See the [PyPA build guide](https://build.pypa.io/en/stable/how-to/basic-usage.html)
 for build options and the [Twine documentation](https://twine.readthedocs.io/)
 for distribution metadata checks.
+
+## Build and check the documentation
+
+Use a separate Python 3.12 environment in the repository root.
+
+```bash
+python3.12 -m venv .venv-docs
+source .venv-docs/bin/activate
+python -m pip install -r docs/requirements.txt
+python -m sphinx -E -W -b html docs build/docs
+python -m sphinx -W -b linkcheck docs build/linkcheck
+```
+
+Open `build/docs/index.html`. The HTML build reads the version from
+`pyproject.toml` and imports the local app without a running database.
+The link checker needs internet access. Read the Docs uses the root
+`.readthedocs.yaml` configuration.
+
+Edit the shared guides in `Diary/`. MyST includes their sections in
+`docs/integration/` using exact headings. When renaming a heading, update
+the corresponding include boundaries and check the rendered chapter.
+Keep engineering proposals under `docs/design/` outside the published site.
+Rebuild distributions after changing the root README, which supplies the
+PyPI description.

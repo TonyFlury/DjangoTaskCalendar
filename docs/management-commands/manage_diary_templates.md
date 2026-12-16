@@ -86,5 +86,5 @@ Deleting the highest version allows that version number to be reused later.
 The command previews and prompts by default; Enter cancels. `--force` bypasses
 confirmation. `--dry-run` never deletes, including with `--force`. JSON deletion
 requires `--json --dry-run` to preview or `--json --force` to execute.
-See the [deletion reference](../../Diary/MANAGEMENT_COMMANDS.md#deletion) for
+See the [deletion reference](../integration/MANAGEMENT_COMMANDS.md#deletion) for
 locking, audit logging, and related-record behavior.

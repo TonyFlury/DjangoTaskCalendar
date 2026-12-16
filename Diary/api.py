@@ -205,6 +205,10 @@ def _comparison_date(today):
     return today
 
 
+def _is_late(*, completed_at, due_date, today):
+    return completed_at is None and due_date is not None and due_date < today
+
+
 # DV1-048: Standard Django groups and optional template default.
 def _template_version(key=None, name=None):
     """Resolve a version key or the latest approved version of a template name.
@@ -1242,7 +1246,8 @@ class DiaryInstance(_DependencyAPI):
         """
         calendar = _calendar(self.actor, self.key)
         entry = self._task_entry(calendar, entry_key)
-        data = self.read()
+        today = _comparison_date(None)
+        data = self._read(today=today)
         visible = {item['entry_key']: item for item in data['entries']}
         result = dict(visible[entry.entry_key])
         blockers, token = self._open_blockers(calendar, entry)
@@ -1271,13 +1276,16 @@ class DiaryInstance(_DependencyAPI):
         result['recalculated_due_date'] = entry.recalculated_due_date
         if result['date_rule']['source_task_key'] not in visible:
             result['date_rule']['source_task_key'] = None
-        today = _comparison_date(None)
-        result['late'] = entry.completed_at is None and result['date'] is not None and result['date'] <= today
+        result['can_close_all'] = bool(blockers) and not (
+            result['blocking_milestone_date'] or any(
+                item.future_milestone_date(today=today, source_dates=data['milestones']) for item in blockers))
 
         # Direct late blockers determine the amber highlight even when their details are private.
-        result['blocked_late'] = any(item.completed_at is None and item.open_due_date(source_dates=data['milestones']) is not None
-                                    and item.open_due_date(source_dates=data['milestones']) <= today
-                                    for item in entry.predecessors.select_related('milestone'))
+        dates = data['milestones']
+        result['blocked_late'] = any(
+            _is_late(completed_at=item.completed_at, due_date=item.open_due_date(source_dates=dates),
+                     today=today)
+            for item in entry.predecessors.select_related('milestone'))
         result['can_add_note'] = self._can_add_note(entry)
         result['notes'] = self.notes(entry_key=entry.entry_key)
         return result
@@ -1406,6 +1414,12 @@ class DiaryInstance(_DependencyAPI):
             raise ValidationError('This task changed. Reload it before completion.')
         blockers, token = self._open_blockers(calendar, entry)
 
+        today = _comparison_date(None)
+        dates = calendar.date_context()
+        affected = (*blockers, entry) if close_all else (entry,)
+        if any(item.future_milestone_date(today=today, source_dates=dates) for item in affected):
+            raise ValidationError('A future milestone must arrive before this task or its open predecessors can complete.')
+
         # Normal completion cannot bypass any open direct or indirect predecessor.
         if blockers and not close_all:
             raise ValidationError('Open predecessors must finish before this task can complete.')
@@ -1416,7 +1430,6 @@ class DiaryInstance(_DependencyAPI):
         now = timezone.now()
 
         # Normal completion changes only the selected task, while Close all first completes the inspected open chain.
-        affected = (*blockers, entry) if close_all else (entry,)
         for item in affected:
             item.completed_at = now
             item.completed_by_ref = self.actor.reference
@@ -1451,16 +1464,20 @@ class DiaryInstance(_DependencyAPI):
         return tuple({**entry, 'diary_key': data['key'], 'diary_name': data['name']}
                      for entry in _search_entries(data['entries'], query))
 
-    def _read(self, *, filter_visibility=True):
+    def _read(self, *, filter_visibility=True, today=None):
         """Return current diary metadata, milestone values, entries, and dependency state.
         Internal state calculations can inspect the full graph before filtering output.
         """
         actor, calendar_key = self.actor, self.key
         calendar = _calendar(actor, calendar_key)
         context = calendar.date_context()
+        today = _comparison_date(today)
         entries = []
         for entry in calendar.entries.select_related('milestone').prefetch_related('predecessors'):
             predecessors = tuple(entry.predecessors.all())
+            milestone_blocker = entry.future_milestone_date(today=today, source_dates=context)
+            due_date = entry.completed_due_date if entry.completed_at is not None else entry.open_due_date(
+                source_dates=context)
 
             # Completed tasks retain their recorded due date when source milestones later change.
             # Completed predecessors remain in history but no longer block the task.
@@ -1469,19 +1486,20 @@ class DiaryInstance(_DependencyAPI):
             # DV1-032, DV1-036: Open tasks use effective date overrides, while completed tasks keep their recorded dates.
             entries.append({'entry_key': entry.entry_key, 'diary_key': calendar.pk,
                             'name': entry.name, 'description': entry.description,
-                            'date': (entry.completed_due_date if entry.completed_at is not None else
-                                     entry.open_due_date(source_dates=context)),
+                            'date': due_date,
+                            'late': _is_late(completed_at=entry.completed_at, due_date=due_date, today=today),
                             'source': 'template' if entry.source_entry_id else 'diary',
                             'owner_kind': entry.owner_kind, 'person_ref': entry.person_ref, 'role_ref': entry.role_ref,
                             'predecessors': tuple(item.entry_key for item in predecessors),
                             'blocking_predecessors': tuple(
                                 item.entry_key for item in predecessors if item.completed_at is None),
+                            'blocking_milestone_date': milestone_blocker,
                             'completed_at': entry.completed_at,
                             'completed_by_ref': entry.completed_by_ref,
                             'completed_due_date': entry.completed_due_date, 'revision': entry.revision,
                             'completion_action': entry.completion_action, 'completion_comment': entry.completion_comment,
                             'completion_target_key': entry.completion_target_key,
-                            'ready': entry.completed_at is None and all(
+                            'ready': entry.completed_at is None and milestone_blocker is None and all(
                                 item.completed_at is not None for item in predecessors)})
         # Public reads protect private entries after calculating readiness from all predecessors.
         visible = _visible_entries(actor, entries) if filter_visibility else tuple(entries)
@@ -1509,18 +1527,15 @@ class DiaryInstance(_DependencyAPI):
         Calendar selection may subsequently filter dates without losing out-of-period blockers.
         """
         today = _comparison_date(today)
-        calendar = self._read(filter_visibility=False)
+        calendar = self._read(filter_visibility=False, today=today)
         # Aggregate blocker lateness without returning private dates, text, or keys.
-        late_keys = {entry['entry_key'] for entry in calendar['entries']
-                     if entry['completed_at'] is None and entry['date'] is not None and entry['date'] <= today}
+        late_keys = {entry['entry_key'] for entry in calendar['entries'] if entry['late']}
         result = []
         for entry in calendar['entries']:
 
             # Readiness identifies blocking predecessors independently of the separate lateness calculation.
-            # Tasks due today are late, while tasks without a due date are not late.
             completed = entry['completed_at'] is not None
             result.append({**entry, 'state': 'completed' if completed else 'ready' if entry['ready'] else 'blocked',
-                           'late': not completed and entry['date'] is not None and entry['date'] <= today,
                            'blocked_late': any(key in late_keys for key in entry['blocking_predecessors']),
                            'diary_key': calendar['key'], 'diary_name': calendar['name'],
                            'date_not_set': entry['date'] is None})

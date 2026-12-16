@@ -114,7 +114,7 @@ Its current models have no foreign keys to other project apps.
 The host supplies event references, dates, person references, and role names.
 All foreign keys in Diary point to Diary models.
 All database operations currently use PostgreSQL.
-The [DB-001 requirement](../TODO.md#database-independence-and-testing) tracks database independence, including SQLite migration compatibility and automated testing alongside PostgreSQL. SQLite support is not yet verified.
+SQLite support is unverified.
 
 A reference is an opaque string, such as `GarageSale:event:17` or `user:42`.
 The host must use a stable namespace for these references.
@@ -292,7 +292,7 @@ An unknown permitted key returns HTTP 404.
 
 The status values are `all`, `late`, `ready`, and `blocked`.
 Specific status selections take precedence over the blocked-task checkbox.
-`late` includes ready and blocked incomplete tasks due today or earlier.
+`late` includes ready and blocked incomplete tasks due before today.
 `ready` includes ready tasks that are not late.
 `blocked` includes blocked tasks that are not late.
 Thus, each owned task contributes to exactly one status count.
@@ -329,7 +329,6 @@ The default manager view shows all incomplete tasks, including blocked tasks and
 The filters must preserve the selected diary, task privacy, and permitted diary scope.
 This requirement applies to the manager's specific diary view.
 The personal DiaryUser view retains its separate ready-task default under DV1-049.
-See [manager diary filters](../docs/design/diary-v1-remaining-work.md#dv1-052-manager-filters-for-one-diary) for implementation boundaries and open decisions.
 
 ### Manager diary page integration
 
@@ -602,7 +601,6 @@ an immediate error on every operation.
 
 **Deferred requirement DFUT-002:** `DIARY_USER` will support multiple groups.
 The current implementation requires one group name and rejects collections.
-See [Multiple Diary user groups](../docs/design/diary-user-groups.md).
 
 ### Future independent diary creation UI
 
@@ -1314,7 +1312,7 @@ actor = replace(actor, calendar_keys=frozenset({diary_key}))
 client = api.DiaryAPI(actor=actor)
 diary = client.diary(key=diary_key)
 calendar = diary.read()
-tasks = diary.active_tasks(today=date(2027, 6, 12))
+tasks = diary.active_tasks(today=date(2027, 6, 13))
 assert tasks[0]['late'] is True
 ```
 
@@ -1325,7 +1323,7 @@ The calling project can use Diary's own UI without reading task lists itself.
 
 Supply `template_version_key=version.key` to select a particular version during diary creation.
 Supply `template_name` to select the latest approved version of a caller-chosen template.
-Omit both selectors only when the optional `DIARY_TEMPLATE_NAME` default is configured.
+Omitting both selectors uses `DIARY_TEMPLATE_NAME` when configured and otherwise creates an empty diary. Set `without_template=True` to bypass the default.
 Identical repeated inputs with the same `event_ref` return another object with the same diary key.
 Different inputs for the same reference raise `ValidationError`.
 
@@ -1665,7 +1663,6 @@ The ready-task default is an HTML display filter.
 The callable API continues to return owned ready and blocked tasks.
 `PersonalDiaryView` and `PersonalDiaryFilterForm` implement the production view and checkbox.
 An explicit status filter takes precedence over the checkbox, as described under personal page integration.
-See DV1-049 in [the V1 checklist](TODO_V1.md).
 
 DiaryManagers use the manager diary for the full task list in a permitted diary.
 DiaryUsers use the personal assigned-task view. V1 requires no additional full diary list for ordinary users.
@@ -1829,11 +1826,10 @@ Each active-task result includes `state`, `late`, `date_not_set`, ownership refe
 The technical field `blocked_late` summarizes whether a direct incomplete predecessor is late.
 Each result also includes the technical fields `diary_key` and `diary_name`.
 These fields identify its permitted diary without exposing host business records.
-The state is `ready` if all predecessors are complete.
+The state is `ready` when all predecessors are complete and no future milestone blocks the task.
 Otherwise, the state is `blocked`.
-An entry without predecessors is ready.
 
-An open task is late if its due date is today or earlier.
+An open task is late if its due date is before today.
 A blocked task can also be late.
 A missing date is not late.
 There are no stored readiness or lateness flags.
@@ -2242,21 +2238,18 @@ This transfer is a validated definition import, not a database backup restoratio
 ## Deployment and verification
 
 The initial Diary migration has no dependency on another project app.
-The GarageSale migration adds the nullable `EventData.diary_key` field.
-Existing event records keep a null key.
+Create a host migration if you store diary UUIDs on an existing model.
 No calendar or milestone data is seeded automatically.
 
 Use the configured project interpreter and PostgreSQL credentials:
 
 ```sh
-python manage.py test Diary.tests --noinput
-python manage.py makemigrations --check --dry-run
 python manage.py migrate
 ```
 
 Apply migrations on the target site before callers use the API.
 Follow the host project's deployment instructions.
-No migration was applied to application data during development of this feature.
+Run `python manage.py validate_diary_configuration` after provisioning groups.
 
 ## Default styles and host overrides
 
@@ -2318,7 +2311,7 @@ Django resolves each path independently.
 The browser then applies the CSS cascade to both files.
 When origin, importance, layer, specificity, and scope proximity are equal, a later declaration wins.
 A more specific earlier selector can still beat a less specific later selector.
-See [the CSS cascade reference](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Cascade).
+See [the CSS cascade reference](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Introduction).
 
 The extra stylesheet approach keeps the packaged defaults available.
 It is the first choice for small visual changes.
@@ -2524,9 +2517,8 @@ Scope host overrides within `.diary`.
 | `diary-manager-task-list` | Date-ordered manager task list. |
 | `diary-manager-task` | Task row. |
 | `diary-manager-task-completed` | Completed task row. |
-| `diary-manager-task-late` | Late task row with red border and shadow. |
-| `diary-manager-task-blocked-late` | Blocked task with a late direct predecessor and amber border and shadow. |
-| `diary-manager-task-blocked` | Other blocked task row with a dashed border. |
+| `diary-manager-task-late` | Late task row with a pale red background and red glow. |
+| `diary-manager-task-blocked` | Blocked task row with a dotted border. |
 | `diary-manager-task-ready` | Ready task row. |
 | `diary-manager-task-title` | Task name. |
 | `diary-manager-task-description` | Task description. |
@@ -2585,15 +2577,13 @@ The personal view adds no CSS variables.
 | `diary-personal-result-count` | Number of displayed tasks. |
 | `diary-personal-group` | One diary group with its retained key. |
 | `diary-personal-empty` | Empty personal selection message. |
-| `diary-task-blocked-late` | Shared task row blocked by a late direct predecessor. |
 | `diary-owner-members` | Current ownership-group members in the shared task fragment. |
 | `diary-owner-member` | One current ownership-group member name. |
 | `diary-owner-empty` | Empty ownership-group membership message. |
 
 Existing shared task classes retain their meanings.
-`diary-task-blocked` now adds a dashed border in the production task fragment.
-`diary-task-blocked-late` adds an amber border and shadow.
-`diary-task-late` adds a red border and shadow, with priority over blocked styling.
+`diary-task-blocked` adds a dotted border in the production task fragment.
+`diary-task-late` adds a pale red background and red glow, with priority over blocked styling.
 Host overrides of these existing task classes can require corresponding border and shadow rules.
 Manager task classes remain separate and retain their existing behavior.
 
@@ -2833,7 +2823,7 @@ The [dashboard preview](design/dashboard/index.html) reuses the existing dashboa
 Its [review guide](design/dashboard/README.md) explains the clickable personal task counts.
 The Late, Ready, and Blocked links open the matching personal Diary filter for the selected sample user.
 Each open task contributes to one count only.
-Late counts tasks due today or earlier, including tasks with unfinished predecessors.
+Late counts tasks due before today, including tasks with unfinished predecessors.
 Ready counts other tasks with no unfinished predecessors.
 Blocked counts other tasks with unfinished predecessors.
 The counts include tasks owned by the selected user or their current roles.

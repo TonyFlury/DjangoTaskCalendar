@@ -86,7 +86,7 @@ class PersonalDiaryFixtures:
         self.ready = self.add_task('My ready task', date(2027, 6, 20))
         self.late = self.add_task('My late task', date(2027, 6, 11))
         self.blocked = self.add_task('My blocked task', date(2027, 6, 21))
-        self.blocked_late = self.add_task('My late blocked task', date(2027, 6, 12))
+        self.blocked_late = self.add_task('My late blocked task', date(2027, 6, 11))
         self.private = self.add_task('<Private blocker>', date(2027, 6, 10), person=f'user:{self.other_user.pk}')
         seed_legacy_dependencies(self.keys[0], (
             (self.blocked, (self.blocker_spec.entry_key,)),
@@ -239,7 +239,8 @@ class PersonalDiaryTests(PersonalDiaryFixtures, TestCase):
         response = self.page(show_blocked='on')
         self.assertNotContains(response, 'Private blocker')
         self.assertNotContains(response, str(self.private))
-        self.assertContains(response, 'diary-task-blocked-late')
+        self.assertContains(response, 'diary-task diary-task-blocked"')
+        self.assertNotContains(response, 'diary-task-blocked-late')
         completed = CalendarEntry.objects.get(calendar_id=self.keys[0], entry_key=self.blocker_spec.entry_key)
         completed.completed_at = datetime(2027, 6, 12, tzinfo=datetime_timezone.utc)
         completed.completed_by_ref = f'user:{self.other_user.pk}'

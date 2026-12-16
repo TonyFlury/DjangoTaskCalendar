@@ -43,11 +43,10 @@ def diary_graph(instance, *, include_completed, exclude_blocked, exclude_non_lat
     by_key = {row['entry_key']: row for row in tasks}
     for row in tasks:
         completed = row['completed_at'] is not None
-        state = ('completed' if completed else 'late' if row['late'] else 'blocked-late' if row['blocked_late']
-                 and not row['ready'] else row['state'])
+        state = 'late' if row['late'] else row['state']
         label = ('Completed' if completed else 'Late · Blocked' if row['late'] and not row['ready'] else 'Late'
-                 if row['late'] else 'Blocked · late prerequisite' if state == 'blocked-late' else row['state'].capitalize())
-        if row['late'] and row['date'] == today:
+                 if row['late'] else row['state'].capitalize())
+        if not completed and row['date'] == today:
             label += ' · Due today'
         nodes.append({'key': task_key(instance.key, row['entry_key']), 'kind': 'task', 'diary_key': instance.key,
             'entry_key': row['entry_key'], 'name': row['name'], 'description': row['description'], 'date': row['date'],

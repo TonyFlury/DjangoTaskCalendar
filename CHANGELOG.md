@@ -1,5 +1,31 @@
 # Version timeline
 
+## 0.1.12.6 — 2 December 2026 (build)
+
+- Count an unfinished task as late only when its due date is before today
+  in the diary time zone. Tasks due today no longer appear in late counts
+  or late-only filters. The calendar and manager graph still show **Due today**.
+- Align task colours across lists, calendars, task details and the manager
+  graph. Ready tasks use pale green, blocked tasks use a dotted border and
+  late tasks use pale red with a red glow. A late task keeps its blocked
+  label when applicable. A late predecessor alone no longer highlights
+  the dependent task as late.
+
+## 0.1.12.5 — 2 December 2026 (build)
+
+- Include a `late` flag on entries returned by `DiaryInstance.read()`.
+  Task details, active task lists and manager filters use the same calculation.
+  Completed tasks and tasks without a due date are excluded.
+- This version still counted tasks due today as late. Version 0.1.12.6
+  changes that boundary.
+
+## 0.1.12.4 — 2 December 2026 (build)
+
+- Block open tasks tied directly to a future milestone, including relative
+  tasks with a zero-day offset, until the milestone arrives. Previously this
+  check applied only to positive offsets. Tasks scheduled before the milestone
+  remain eligible for completion if their other prerequisites are met.
+
 ## 0.1.12.3 — 11 November 2026
 
 - Use the same CSS-configurable funnel icon for filter popups across graph and

@@ -9,8 +9,7 @@
         <p class="diary-detail-diary">Diary: {{ task.diary_name }}</p>
         <a class="diary-button diary-detail-reload" href="{{ diary_form_url }}">Reload task</a>
 
-        {# Completed tasks have a history state. Open tasks use red, amber, dashed, or ready highlights in that order. #}
-        <article class="diary-card diary-detail-task{% if task.completed_at %} diary-detail-completed{% elif task.late %} diary-detail-late{% elif task.blocked_late %} diary-detail-blocked-late{% elif not task.ready %} diary-detail-blocked{% else %} diary-detail-ready{% endif %}">
+        <article class="diary-card diary-detail-task{% if task.completed_at %} diary-detail-completed{% elif task.late %} diary-detail-late{% elif not task.ready %} diary-detail-blocked{% else %} diary-detail-ready{% endif %}">
             <h2 class="diary-detail-name">{{ task.name }}</h2>
 
             {# Optional task text remains escaped by the template engine. #}
@@ -51,6 +50,7 @@
                 </section>
             {% else %}
                 <p class="diary-detail-state">{% if task.ready %}Ready{% else %}Blocked{% endif %}{% if task.late %} · Late{% endif %}</p>
+                {% if task.blocking_milestone_date %}<p class="diary-detail-milestone-blocker">Waiting for {{ task.milestone_name }} on {{ task.blocking_milestone_date|date:'j F Y' }}.</p>{% endif %}
                 {# DV1-040: Managers use the existing task editor for optional orphan ownership recovery. #}
                 {% if task.orphaned %}
                     <p class="diary-detail-orphaned">Orphaned template task. You can leave this task unresolved.</p>
@@ -108,7 +108,7 @@
                         <div class="diary-actions diary-detail-actions"><button class="diary-button diary-button-primary diary-detail-complete" type="submit" name="action" value="complete">Complete</button>
 
                             {# Close all is a manager action available only while open predecessors remain. #}
-                            {% if task.manager and task.blockers %}<button class="diary-button diary-detail-close-all" type="submit" name="action" value="close_all">Close all</button>{% endif %}
+                            {% if task.manager and task.can_close_all %}<button class="diary-button diary-detail-close-all" type="submit" name="action" value="close_all">Close all</button>{% endif %}
                         </div>
                     </form>
                 {% endif %}

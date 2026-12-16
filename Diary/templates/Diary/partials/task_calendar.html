@@ -61,7 +61,7 @@
         <h2 id="diary-calendar-help-heading">Task calendar help</h2>
         <p>Week and Month show resolved task due dates. List uses the same period and filters. Select a date or a more link to expand that day, then open task details to add notes or perform permitted actions. Use Back to calendar in task details to return here.</p>
         <p>{% if calendar_legacy_filters %}Task filters stay the same when you change the presentation.{% else %}Blocked tasks are shown by default.{% endif %} Personal mode includes your own tasks and ownership groups; whole-team tasks are optional. Manager mode requires a selected permitted diary. Only visible, matching tasks are counted.</p>
-        <p>Late includes open tasks due today. Late tasks outside the displayed dates and tasks without dates have separate panels. Completed tasks, when enabled, appear on their recorded due date, not their completion day. Annual rules do not repeat tasks.</p>
+        <p>Late tasks are due before today. Late tasks outside the displayed dates and tasks without dates have separate panels. Completed tasks, when enabled, appear on their recorded due date, not their completion day. Annual rules do not repeat tasks.</p>
         <p>Task-relative dates stay fixed when a source task is late. Calendar navigation does not change any dates. Narrow screens use a chronological agenda. Previous/Next, Today, date selection, filters and day links work without JavaScript.</p>
         <p>Dates and Today use {{ calendar.time_zone }}. Week order follows the host's calendar setting.</p>
         <button class="diary-button" type="button" data-calendar-close hidden>Close help</button>

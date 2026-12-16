@@ -26,7 +26,7 @@ if you need a person-specific audit trail.
 
 Before changing data, confirm the selected settings and database, inspect the
 target, and ensure an appropriate database backup is available for permanent deletion.
-See the [administration guide](../../Diary/MANAGEMENT_COMMANDS.md) for transaction,
+See the [administration guide](../integration/MANAGEMENT_COMMANDS.md) for transaction,
 deletion, output, and failure details.
 
 ## Help and scripting

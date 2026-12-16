@@ -91,7 +91,7 @@ class ManagerDiaryTests(TestCase):
         self.actor = replace(self.actor, calendar_keys=frozenset({self.diary.key}))
         self.bound = DiaryAPI(actor=self.actor).diary(key=self.diary.key)
         self.late = late_spec.entry_key
-        self.blocked_late = self.add_task('Late blocked', date(2027, 6, 12))
+        self.blocked_late = self.add_task('Late blocked', date(2027, 6, 11))
         self.future = future_spec.entry_key
         self.blocked = self.add_task('Future blocked by late', date(2027, 6, 21))
         self.ordinary_blocked = self.add_task('Future blocked', date(2027, 6, 22))
@@ -293,8 +293,8 @@ class ManagerDiaryTests(TestCase):
         """Give late tasks red priority and support embedding without another document."""
         response = self.page()
         self.assertContains(response, 'diary-manager-task-late', count=2)
-        self.assertContains(response, 'diary-manager-task-blocked-late', count=1)
-        self.assertContains(response, 'diary-manager-task-blocked"', count=1)
+        self.assertNotContains(response, 'diary-manager-task-blocked-late')
+        self.assertContains(response, 'diary-manager-task-blocked"', count=2)
         context = {name: response.context[name] for name in ('diary_data', 'filters', 'tasks')}
         fragment = engines['django'].from_string('{% include "Diary/partials/manager_diary.html" %}').render(context)
         self.assertNotIn('<!doctype', fragment.lower())

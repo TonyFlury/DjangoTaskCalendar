@@ -77,5 +77,5 @@ while retaining stable task keys. It does not restore source approval history or
 database primary keys. Use this command rather than `loaddata` for template
 transfers requiring Diary's ownership and dependency validation.
 
-See the [transfer reference](../../Diary/README.md#template-fixture-transfer)
+See the [transfer reference](../integration/operations.md#template-fixture-transfer)
 for matching rules and validation details.
